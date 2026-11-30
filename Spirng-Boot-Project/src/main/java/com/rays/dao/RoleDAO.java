@@ -1,3 +1,4 @@
+
 package com.rays.dao;
 
 import java.util.List;
@@ -17,64 +18,71 @@ import com.rays.dto.RoleDTO;
 @Repository
 public class RoleDAO {
 
-	@PersistenceContext
-	private EntityManager entityManager;
+    @PersistenceContext
+    private EntityManager entityManager;
 
-	public long add(RoleDTO dto) {
+    public long add(RoleDTO dto) {
+        entityManager.persist(dto);
+        return dto.getId();
+    }
 
-		entityManager.persist(dto); // persist method used to save records
+    public void update(RoleDTO dto) {
+        entityManager.merge(dto);
+    }
 
-		return dto.getId();
+    public void delete(long id) {
+        RoleDTO dto = findByPk(id);
 
-	}
+        if (dto != null) {
+            entityManager.remove(dto);
+        }
+    }
 
-	public void update(RoleDTO dto) {
+    public RoleDTO findByPk(long id) {
+        return entityManager.find(RoleDTO.class, id);
+    }
 
-		entityManager.merge(dto); // merge method used to update records
+    public RoleDTO findByUniqueKey(String attribute, Object value) {
 
-	}
+        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
 
-	public void delete(long id) {
+        CriteriaQuery<RoleDTO> criteriaQuery =
+                builder.createQuery(RoleDTO.class);
 
-		RoleDTO dto = findByPk(id);
+        Root<RoleDTO> root = criteriaQuery.from(RoleDTO.class);
 
-		entityManager.remove(dto);
+        Predicate condition = builder.equal(root.get(attribute), value);
 
-	}
+        criteriaQuery.where(condition);
 
-	public RoleDTO findByPk(long id) {
+        TypedQuery<RoleDTO> query =
+                entityManager.createQuery(criteriaQuery);
 
-		RoleDTO dto = entityManager.find(RoleDTO.class, id);
+        List<RoleDTO> list = query.getResultList();
 
-		return dto;
+        if (list.size() == 1) {
+            return list.get(0);
+        }
 
-	}
+        return null;
+    }
 
-	public RoleDTO findByUniqueKey(String attribute, Object value) {
+    public List<RoleDTO> list() {
 
-		RoleDTO dto = null;
+        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
 
-		CriteriaBuilder builder = entityManager.getCriteriaBuilder();
+        CriteriaQuery<RoleDTO> criteriaQuery =
+                builder.createQuery(RoleDTO.class);
 
-		CriteriaQuery<RoleDTO> criteriaQuery = builder.createQuery(RoleDTO.class);
+        Root<RoleDTO> root = criteriaQuery.from(RoleDTO.class);
 
-		Root<RoleDTO> qRoot = criteriaQuery.from(RoleDTO.class);
+        criteriaQuery.select(root);
 
-		Predicate condition = builder.equal(qRoot.get(attribute), value);
+        criteriaQuery.orderBy(builder.asc(root.get("id")));
 
-		criteriaQuery.where(condition);
+        TypedQuery<RoleDTO> query =
+                entityManager.createQuery(criteriaQuery);
 
-		TypedQuery<RoleDTO> query = entityManager.createQuery(criteriaQuery);
-
-		List<RoleDTO> list = query.getResultList();
-
-		if (list.size() == 1) {
-			dto = new RoleDTO();
-			dto = list.get(0);
-		}
-
-		return dto;
-
-	}
-
+        return query.getResultList();
+    }
 }
